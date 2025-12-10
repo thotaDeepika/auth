@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTP Authentication</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🔐 OTP Authentication</h1>
+    <div class="card">
+      <h2>Enter Your Email</h2>
+      <input type="email" id="email" placeholder="your@email.com" required>
+      <button onclick="sendOTP()">Send OTP</button>
+      <div id="message"></div>
+    </div>
+  </div>
+
+  <script>
+    async function sendOTP() {
+      const email = document.getElementById('email').value;
+      const messageDiv = document.getElementById('message');
+      
+      if (!email) {
+        messageDiv.innerHTML = '<p class="error">Please enter email</p>';
+        return;
+      }
+      
+      messageDiv.innerHTML = '<p class="info">Sending OTP...</p>';
+      
+      try {
+        const response = await fetch('/api/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          messageDiv.innerHTML = '<p class="success">OTP sent! Check your email.</p>';
+          setTimeout(() => {
+            window.location.href = `verify.html?email=${encodeURIComponent(email)}`;
+          }, 1500);
+        } else {
+          messageDiv.innerHTML = `<p class="error">${data.message}</p>`;
+        }
+      } catch (error) {
+        messageDiv.innerHTML = '<p class="error">Failed to send OTP</p>';
+      }
+    }
+  </script>
+</body>
+</html>

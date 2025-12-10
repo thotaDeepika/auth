@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auction Dashboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 15px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .user-details h2 {
+      margin: 0;
+      font-size: 1.5em;
+      color: #333;
+    }
+
+    .user-details p {
+      margin: 5px 0 0 0;
+      color: #666;
+      font-size: 0.9em;
+    }
+
+    .logout-btn {
+      padding: 10px 25px;
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .logout-btn:hover {
+      background: #dc2626;
+      transform: translateY(-2px);
+    }
+
+    .page-title {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    .page-title h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+
+    .page-title p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .stat-icon {
+      font-size: 3em;
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-size: 2.5em;
+      font-weight: bold;
+      color: #667eea;
+      margin: 10px 0;
+    }
+
+    .stat-label {
+      color: #666;
+      font-size: 0.9em;
+    }
+
+    .auctions-header {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .auctions-header h2 {
+      color: #333;
+      margin: 0;
+    }
+
+    .refresh-btn {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .refresh-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .auctions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 25px;
+    }
+
+    .auction-card {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .auction-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .auction-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      background: #f0f0f0;
+    }
+
+    .auction-content {
+      padding: 20px;
+    }
+
+    .auction-title {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .auction-description {
+      color: #666;
+      font-size: 0.9em;
+      margin-bottom: 15px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .auction-price {
+      font-size: 1.8em;
+      font-weight: bold;
+      color: #10b981;
+      margin-bottom: 10px;
+    }
+
+    .auction-timer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      background: #fef3c7;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .auction-timer.ending-soon {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .timer-icon {
+      font-size: 1.2em;
+    }
+
+    .timer-text {
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+
+    .view-auction-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .view-auction-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .no-auctions {
+      background: white;
+      padding: 60px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .no-auctions-icon {
+      font-size: 5em;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .no-auctions h3 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .no-auctions p {
+      color: #666;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: white;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="user-info">
+        <div class="avatar" id="user-avatar">U</div>
+        <div class="user-details">
+          <h2 id="user-name">Loading...</h2>
+          <p id="user-email">Loading...</p>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+    </div>
+
+    <!-- Page Title -->
+    <div class="page-title">
+      <h1>🏆 Live Auction Platform</h1>
+      <p>Real-time bidding powered by Redis</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" id="active-auctions">0</div>
+        <div class="stat-label">Active Auctions</div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon">🔐</div>
+        <div class="stat-value" id="login-count">0</div>
+        <div class="stat-label">Your Total Logins</div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value" id="redis-speed">< 5ms</div>
+        <div class="stat-label">Redis Response Time</div>
+      </div>
+    </div>
+
+    <!-- Auctions Header -->
+    <div class="auctions-header">
+      <h2>🔥 Active Auctions</h2>
+      <button class="refresh-btn" onclick="loadAuctions()">🔄 Refresh</button>
+    </div>
+
+    <!-- Auctions Grid -->
+    <div id="auctions-container">
+      <div class="loading">Loading auctions...</div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let userData = null;
+
+    // Check authentication on load
+    window.addEventListener('load', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      sessionId = urlParams.get('session') || localStorage.getItem('sessionId');
+      
+      if (!sessionId) {
+        alert('Please login first!');
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      localStorage.setItem('sessionId', sessionId);
+      
+      await loadUserData();
+      await loadAuctions();
+      
+      // Auto-refresh every 10 seconds
+      setInterval(loadAuctions, 10000);
+    });
+
+    async function loadUserData() {
+      try {
+        const response = await fetch(`/api/user-data?session=${sessionId}`);
+        const data = await response.json();
+        
+        if (!data.success) {
+          alert('Session expired. Please login again.');
+          window.location.href = 'index.html';
+          return;
+        }
+        
+        userData = data.user;
+        
+        const firstLetter = userData.email.charAt(0).toUpperCase();
+        document.getElementById('user-avatar').textContent = firstLetter;
+        document.getElementById('user-name').textContent = userData.name || 'User';
+        document.getElementById('user-email').textContent = userData.email;
+        document.getElementById('login-count').textContent = userData.loginCount;
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    }
+
+    async function loadAuctions() {
+      try {
+        const startTime = Date.now();
+        const response = await fetch('/api/auctions');
+        const responseTime = Date.now() - startTime;
+        
+        document.getElementById('redis-speed').textContent = `${responseTime}ms`;
+        
+        const data = await response.json();
+        
+        if (!data.success) {
+          throw new Error(data.message);
+        }
+        
+        const container = document.getElementById('auctions-container');
+        document.getElementById('active-auctions').textContent = data.auctions.length;
+        
+        if (data.auctions.length === 0) {
+          container.innerHTML = `
+            <div class="no-auctions">
+              <div class="no-auctions-icon">📦</div>
+              <h3>No Active Auctions</h3>
+              <p>Check back soon for new items!</p>
+            </div>
+          `;
+          return;
+        }
+        
+        container.innerHTML = '<div class="auctions-grid">' + 
+          data.auctions.map(auction => createAuctionCard(auction)).join('') +
+          '</div>';
+      } catch (error) {
+        console.error('Error loading auctions:', error);
+        document.getElementById('auctions-container').innerHTML = `
+          <div class="no-auctions">
+            <div class="no-auctions-icon">❌</div>
+            <h3>Failed to Load Auctions</h3>
+            <p>${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    function createAuctionCard(auction) {
+      const minutes = Math.floor(auction.remainingTime / 60);
+      const seconds = auction.remainingTime % 60;
+      const timeDisplay = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+      const isEndingSoon = auction.remainingTime < 300; // Less than 5 minutes
+      
+      return `
+        <div class="auction-card" onclick="viewAuction('${auction.id}')">
+          <img src="${auction.imageUrl}" alt="${auction.title}" class="auction-image" onerror="this.src='https://via.placeholder.com/400x300?text=Auction+Item'">
+          <div class="auction-content">
+            <div class="auction-title">${auction.title}</div>
+            <div class="auction-description">${auction.description}</div>
+            <div class="auction-price">$${auction.currentPrice.toLocaleString()}</div>
+            <div class="auction-timer ${isEndingSoon ? 'ending-soon' : ''}">
+              <span class="timer-icon">⏰</span>
+              <span class="timer-text">${timeDisplay} remaining</span>
+            </div>
+            <button class="view-auction-btn" onclick="event.stopPropagation(); viewAuction('${auction.id}')">
+              Place Bid →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAuction(auctionId) {
+      window.location.href = `auction.html?id=${auctionId}&session=${sessionId}`;
+    }
+
+    async function logout() {
+      if (!confirm('Are you sure you want to logout?')) return;
+      
+      try {
+        await fetch('/api/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId })
+        });
+        
+        localStorage.removeItem('sessionId');
+        window.location.href = 'index.html';
+      } catch (error) {
+        console.error('Logout error:', error);
+        window.location.href = 'index.html';
+      }
+    }
+  </script>
+</body>
+</html>

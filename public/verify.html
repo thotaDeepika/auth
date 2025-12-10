@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify OTP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🔐 Verify OTP</h1>
+    <div class="card">
+      <h2>Enter OTP</h2>
+      <p id="email-display"></p>
+      <input type="text" id="otp" placeholder="Enter 6-digit OTP" maxlength="6" required>
+      <button onclick="verifyOTP()">Verify</button>
+      <div id="message"></div>
+      <a href="index.html">← Back</a>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const email = urlParams.get('email');
+    document.getElementById('email-display').textContent = `Sent to: ${email}`;
+    
+    // async function verifyOTP() {
+    //   const otp = document.getElementById('otp').value;
+    //   const messageDiv = document.getElementById('message');
+      
+    //   if (!otp) {
+    //     messageDiv.innerHTML = '<p class="error">Please enter OTP</p>';
+    //     return;
+    //   }
+      
+    //   messageDiv.innerHTML = '<p class="info">Verifying...</p>';
+      
+    //   try {
+    //     const response = await fetch('/api/verify-otp', {
+    //       method: 'POST',
+    //       headers: { 'Content-Type': 'application/json' },
+    //       body: JSON.stringify({ email, otp })
+    //     });
+        
+    //     const data = await response.json();
+        
+    //     if (data.success) {
+    //       messageDiv.innerHTML = '<p class="success">✅ Verified Successfully!</p>';
+    //     } else {
+    //       messageDiv.innerHTML = `<p class="error">❌ ${data.message}</p>`;
+    //     }
+    //   } catch (error) {
+    //     messageDiv.innerHTML = '<p class="error">Verification failed</p>';
+    //   }
+    // }
+    async function verifyOTP() {
+  const otp = document.getElementById('otp').value;
+  const messageDiv = document.getElementById('message');
+  
+  if (!otp) {
+    messageDiv.innerHTML = '<p class="error">Please enter OTP</p>';
+    return;
+  }
+  
+  if (otp.length !== 6) {
+    messageDiv.innerHTML = '<p class="error">OTP must be 6 digits</p>';
+    return;
+  }
+  
+  messageDiv.innerHTML = '<p class="info">Verifying...</p>';
+  
+  try {
+    const response = await fetch('/api/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      messageDiv.innerHTML = '<p class="success">✅ Verified! Redirecting to auctions...</p>';
+      
+      // Redirect to success page after 1 second
+       localStorage.setItem('sessionId', data.sessionId);
+  
+  setTimeout(() => {
+    window.location.href = `dashboard.html?session=${data.sessionId}`;
+  }, 1000);
+    } else {
+      messageDiv.innerHTML = `<p class="error">❌ ${data.message}</p>`;
+    }
+  } catch (error) {
+    messageDiv.innerHTML = '<p class="error">Verification failed. Please try again.</p>';
+  }
+}
+  </script>
+</body>
+</html>

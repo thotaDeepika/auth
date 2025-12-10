@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Auction</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: white;
+      color: #667eea;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .back-btn:hover {
+      transform: translateX(-5px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .auction-container {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .main-section {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .auction-image {
+      width: 100%;
+      max-height: 400px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .auction-title {
+      font-size: 2em;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    .auction-description {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .price-section {
+      background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .current-price-label {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 5px;
+    }
+
+    .current-price {
+      font-size: 3em;
+      font-weight: bold;
+      color: #10b981;
+    }
+
+    .timer-section {
+      background: #fef3c7;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .timer-section.ending-soon {
+      background: #fee2e2;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    .timer-label {
+      font-size: 0.9em;
+      color: #666;
+      margin-bottom: 10px;
+    }
+
+    .timer-display {
+      font-size: 2.5em;
+      font-weight: bold;
+      color: #333;
+      font-family: 'Courier New', monospace;
+    }
+
+    .bid-form {
+      background: #f9fafb;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    .bid-form h3 {
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    .bid-input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .bid-input {
+      flex: 1;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+
+    .bid-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .bid-btn {
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .bid-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+    }
+
+    .bid-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .min-bid-info {
+      color: #666;
+      font-size: 0.9em;
+      margin-top: 10px;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .leaderboard-section, .activity-section {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .section-title {
+      font-size: 1.3em;
+      color: #333;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .leaderboard-item:hover {
+      background: #f3f4f6;
+      transform: translateX(5px);
+    }
+
+    .rank-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+
+    .rank-1 { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); color: #333; }
+    .rank-2 { background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%); color: #333; }
+    .rank-3 { background: linear-gradient(135deg, #cd7f32 0%, #e6a857 100%); color: white; }
+    .rank-other { background: #e5e7eb; color: #666; }
+
+    .bidder-info {
+      flex: 1;
+    }
+
+    .bidder-email {
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 3px;
+    }
+
+    .bid-amount {
+      color: #10b981;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+
+    .activity-feed {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .activity-item {
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 3px solid #667eea;
+      animation: slideIn 0.5s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .activity-item.new {
+      background: #dbeafe;
+      border-left-color: #3b82f6;
+    }
+
+    .activity-text {
+      color: #333;
+      font-size: 0.95em;
+      margin-bottom: 5px;
+    }
+
+    .activity-time {
+      color: #999;
+      font-size: 0.8em;
+    }
+
+    .no-data {
+      text-align: center;
+      color: #999;
+      padding: 40px 20px;
+    }
+
+    .auction-ended {
+      background: #fee2e2;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .auction-ended h3 {
+      color: #dc2626;
+      margin-bottom: 10px;
+    }
+
+    .winner-announcement {
+      font-size: 1.2em;
+      color: #333;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 1024px) {
+      .auction-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 15px 25px;
+      border-radius: 10px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+      z-index: 1000;
+      animation: slideInRight 0.5s ease;
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .toast.success {
+      border-left: 4px solid #10b981;
+    }
+
+    .toast.error {
+      border-left: 4px solid #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="back-btn" onclick="goBack()">← Back to Dashboard</button>
+
+    <div id="ended-banner"></div>
+
+    <div class="auction-container">
+      <!-- Main Section -->
+      <div class="main-section">
+        <img id="auction-image" class="auction-image" src="" alt="Auction Item">
+        <h1 id="auction-title" class="auction-title">Loading...</h1>
+        <p id="auction-description" class="auction-description">Loading...</p>
+
+        <div class="price-section">
+          <div class="current-price-label">Current Bid</div>
+          <div id="current-price" class="current-price">$0</div>
+        </div>
+
+        <div id="timer-section" class="timer-section">
+          <div class="timer-label">Time Remaining</div>
+          <div id="timer-display" class="timer-display">00:00</div>
+        </div>
+
+        <div id="bid-form-container"></div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Leaderboard -->
+        <div class="leaderboard-section">
+          <h3 class="section-title">🏆 Leaderboard</h3>
+          <div id="leaderboard-list">
+            <div class="no-data">No bids yet</div>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="activity-section">
+          <h3 class="section-title">📊 Live Activity</h3>
+          <div id="activity-feed" class="activity-feed">
+            <div class="no-data">Waiting for bids...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const auctionId = urlParams.get('id');
+    const sessionId = urlParams.get('session');
+    let socket;
+    let auctionData = null;
+    let timerInterval;
+
+    if (!auctionId || !sessionId) {
+      alert('Invalid auction or session');
+      window.location.href = 'dashboard.html';
+    }
+
+    // Initialize Socket.IO
+    socket = io();
+
+    socket.on('connect', () => {
+      console.log('Connected to server');
+      socket.emit('join-auction', auctionId);
+    });
+
+    // Listen for new bids
+    socket.on('new-bid', (bidData) => {
+      console.log('New bid received:', bidData);
+      updateCurrentPrice(bidData.bidAmount);
+      addActivityItem(bidData);
+      loadLeaderboard();
+    });
+
+    // Listen for auction end
+    socket.on('auction-ended', (data) => {
+      console.log('Auction ended:', data);
+      handleAuctionEnd(data);
+    });
+
+    window.addEventListener('load', async () => {
+      await loadAuctionData();
+      await loadLeaderboard();
+      startTimer();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      socket.emit('leave-auction', auctionId);
+      clearInterval(timerInterval);
+    });
+
+    async function loadAuctionData() {
+      try {
+        const response = await fetch(`/api/auction/${auctionId}`);
+        const data = await response.json();
+
+        if (!data.success) {
+          throw new Error(data.message);
+        }
+
+        auctionData = data.auction;
+
+        document.getElementById('auction-image').src = auctionData.imageUrl;
+        document.getElementById('auction-title').textContent = auctionData.title;
+        document.getElementById('auction-description').textContent = auctionData.description;
+        updateCurrentPrice(auctionData.currentPrice);
+
+        if (auctionData.isActive) {
+          renderBidForm();
+        } else {
+          handleAuctionEnd({ itemId: auctionId, winner: null });
+        }
+      } catch (error) {
+        console.error('Error loading auction:', error);
+        showToast(error.message, 'error');
+      }
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const response = await fetch(`/api/auction/${auctionId}`);
+        const data = await response.json();
+
+        if (!data.success || !data.auction.leaderboard || data.auction.leaderboard.length === 0) {
+          document.getElementById('leaderboard-list').innerHTML = '<div class="no-data">No bids yet</div>';
+          return;
+        }
+
+        const html = data.auction.leaderboard.map((bid, index) => {
+          const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-other';
+          const emailParts = bid.userEmail.split('@');
+          const maskedEmail = emailParts[0].substring(0, 3) + '***@' + emailParts[1];
+
+          return `
+            <div class="leaderboard-item">
+              <div class="rank-badge ${rankClass}">${bid.rank}</div>
+              <div class="bidder-info">
+                <div class="bidder-email">${maskedEmail}</div>
+                <div class="bid-amount">$${bid.bidAmount.toLocaleString()}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('leaderboard-list').innerHTML = html;
+      } catch (error) {
+        console.error('Error loading leaderboard:', error);
+      }
+    }
+
+    function renderBidForm() {
+      const minBid = auctionData.currentPrice + 1;
+      document.getElementById('bid-form-container').innerHTML = `
+        <div class="bid-form">
+          <h3>Place Your Bid</h3>
+          <div class="bid-input-group">
+            <input type="number" id="bid-amount" class="bid-input" min="${minBid}" placeholder="Enter bid amount" value="${minBid}">
+            <button class="bid-btn" onclick="placeBid()">Place Bid</button>
+          </div>
+          <div class="min-bid-info">Minimum bid: $${minBid.toLocaleString()}</div>
+        </div>
+      `;
+    }
+
+    async function placeBid() {
+      const bidAmount = parseFloat(document.getElementById('bid-amount').value);
+
+      if (!bidAmount || bidAmount <= auctionData.currentPrice) {
+        showToast(`Bid must be greater than $${auctionData.currentPrice}`, 'error');
+        return;
+      }
+
+      const btn = document.querySelector('.bid-btn');
+      btn.disabled = true;
+      btn.textContent = 'Placing...';
+
+      try {
+        const response = await fetch('/api/bid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, itemId: auctionId, bidAmount })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showToast('Bid placed successfully! 🎉', 'success');
+          document.getElementById('bid-amount').value = bidAmount + 1;
+        } else {
+          showToast(data.message, 'error');
+        }
+      } catch (error) {
+        showToast('Failed to place bid', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Place Bid';
+      }
+    }
+
+    function updateCurrentPrice(price) {
+      document.getElementById('current-price').textContent = `$${price.toLocaleString()}`;
+      if (auctionData) {
+        auctionData.currentPrice = price;
+        renderBidForm();
+      }
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        if (!auctionData) return;
+
+        auctionData.remainingTime--;
+
+        if (auctionData.remainingTime <= 0) {
+          clearInterval(timerInterval);
+          return;
+        }
+
+        const minutes = Math.floor(auctionData.remainingTime / 60);
+        const seconds = auctionData.remainingTime % 60;
+        document.getElementById('timer-display').textContent = 
+          `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        const timerSection = document.getElementById('timer-section');
+        if (auctionData.remainingTime < 60) {
+          timerSection.classList.add('ending-soon');
+        }
+      }, 1000);
+    }
+
+    function addActivityItem(bidData) {
+      const feed = document.getElementById('activity-feed');
+      
+      if (feed.querySelector('.no-data')) {
+        feed.innerHTML = '';
+      }
+
+      const emailParts = bidData.userEmail.split('@');
+      const maskedEmail = emailParts[0].substring(0, 3) + '***';
+      const time = new Date(bidData.timestamp).toLocaleTimeString();
+
+      const item = document.createElement('div');
+      item.className = 'activity-item new';
+      item.innerHTML = `
+        <div class="activity-text"><strong>${maskedEmail}</strong> placed a bid of <strong>$${bidData.bidAmount.toLocaleString()}</strong></div>
+        <div class="activity-time">${time}</div>
+      `;
+
+      feed.insertBefore(item, feed.firstChild);
+
+      setTimeout(() => item.classList.remove('new'), 2000);
+
+      if (feed.children.length > 20) {
+        feed.removeChild(feed.lastChild);
+      }
+    }
+
+    function handleAuctionEnd(data) {
+      clearInterval(timerInterval);
+      document.getElementById('timer-display').textContent = '00:00';
+      document.getElementById('bid-form-container').innerHTML = '';
+
+      const banner = document.getElementById('ended-banner');
+      banner.innerHTML = `
+        <div class="auction-ended">
+          <h3>🏁 Auction Ended</h3>
+          ${data.winner ? 
+            `<div class="winner-announcement">Winner: ${data.winner.email.split('@')[0]}*** with $${data.winner.bidAmount.toLocaleString()}</div>` :
+            '<div class="winner-announcement">No winner - No bids placed</div>'
+          }
+        </div>
+      `;
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    function goBack() {
+      window.location.href = `dashboard.html?session=${sessionId}`;
+    }
+  </script>
+</body>
+</html>
